@@ -1,0 +1,370 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - BakeBalance{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h1><i class="bi bi-speedometer2"></i> Dashboard</h1>
+        <p class="text-muted">Vista general de tu negocio de repostería</p>
+    </div>
+</div>
+
+<!-- Tarjetas de estadísticas -->
+<div class="row">
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="small-box bg-info">
+            <div class="inner">
+                <h3>{{ total_ingredients }}</h3>
+                <p>Ingredientes</p>
+            </div>
+            <div class="icon">
+                <i class="bi bi-box-seam"></i>
+            </div>
+            <a href="{% url 'ingredients:ingredient_list' %}" class="small-box-footer">
+                Ver más <i class="bi bi-arrow-right-circle"></i>
+            </a>
+        </div>
+    </div>
+
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="small-box bg-success">
+            <div class="inner">
+                <h3>{{ total_recipes }}</h3>
+                <p>Recetas</p>
+            </div>
+            <div class="icon">
+                <i class="bi bi-journal-text"></i>
+            </div>
+            <a href="{% url 'recipes:recipe_list' %}" class="small-box-footer">
+                Ver más <i class="bi bi-arrow-right-circle"></i>
+            </a>
+        </div>
+    </div>
+
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="small-box bg-warning">
+            <div class="inner">
+                <h3>{{ total_productions }}</h3>
+                <p>Producciones</p>
+            </div>
+            <div class="icon">
+                <i class="bi bi-clipboard-check"></i>
+            </div>
+            <a href="{% url 'core:reports' %}" class="small-box-footer">
+                Ver más <i class="bi bi-arrow-right-circle"></i>
+            </a>
+        </div>
+    </div>
+
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="small-box bg-danger">
+            <div class="inner">
+                <h3>{{ ingredients_without_price }}</h3>
+                <p>Sin Precio</p>
+            </div>
+            <div class="icon">
+                <i class="bi bi-exclamation-triangle"></i>
+            </div>
+            <a href="{% url 'ingredients:ingredient_list' %}" class="small-box-footer">
+                Ver más <i class="bi bi-arrow-right-circle"></i>
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Costos del mes actual -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="card border-primary">
+            <div class="card-body text-center">
+                <h6 class="text-muted mb-2">Ingredientes</h6>
+                <h3 class="text-primary mb-0">${{ total_ingredient_cost|floatformat:2 }}</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2 mb-3">
+        <div class="card border-info">
+            <div class="card-body text-center">
+                <h6 class="text-muted mb-2">Transporte</h6>
+                <h3 class="text-info mb-0">${{ total_transport_cost|floatformat:2 }}</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2 mb-3">
+        <div class="card border-warning">
+            <div class="card-body text-center">
+                <h6 class="text-muted mb-2">Costos Fijos</h6>
+                <h3 class="text-warning mb-0">${{ total_fixed_cost|floatformat:2 }}</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card bg-dark text-white">
+            <div class="card-body text-center">
+                <h6 class="mb-2">Total Mes</h6>
+                <h3 class="mb-0">${{ total_cost_month|floatformat:2 }}</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2 mb-3">
+        <div class="card border-secondary">
+            <div class="card-body text-center">
+                <h6 class="text-muted mb-2" style="font-size: 0.8rem;">Costo Prom./Unidad</h6>
+                <h4 class="text-secondary mb-0">${{ avg_cost_per_unit|floatformat:2 }}</h4>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Gráficos -->
+<div class="row mb-4">
+    <div class="col-lg-8 mb-3">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title"><i class="bi bi-graph-up"></i> Costos Últimos 6 Meses</h3>
+            </div>
+            <div class="card-body">
+                <canvas id="costsChart" style="height: 300px;"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4 mb-3">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title"><i class="bi bi-trophy"></i> Top Recetas (30 días)</h3>
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-sm mb-0">
+                    <thead>
+                        <tr>
+                            <th>Receta</th>
+                            <th class="text-end">Cantidad</th>
+                            <th class="text-end">Costo</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for recipe in top_recipes %}
+                        <tr>
+                            <td>{{ recipe.recipe__name|truncatewords:3 }}</td>
+                            <td class="text-end">{{ recipe.total_produced }}</td>
+                            <td class="text-end">${{ recipe.total_cost|floatformat:0 }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="3" class="text-center text-muted py-3">
+                                No hay producciones registradas
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Ingredientes más usados -->
+<div class="row mb-4">
+    <div class="col-md-6 mb-3">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title"><i class="bi bi-box-seam"></i> Ingredientes Más Usados (30 días)</h3>
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-sm mb-0">
+                    <thead>
+                        <tr>
+                            <th>Ingrediente</th>
+                            <th>Categoría</th>
+                            <th class="text-end">Veces Usado</th>
+                            <th class="text-end">Costo Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for ing in top_ingredients %}
+                        <tr>
+                            <td>{{ ing.ingredient__name|truncatewords:2 }}</td>
+                            <td><span class="badge bg-secondary">{{ ing.ingredient__category }}</span></td>
+                            <td class="text-end">{{ ing.times_used }}</td>
+                            <td class="text-end">${{ ing.total_cost|floatformat:2 }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="4" class="text-center text-muted py-3">
+                                No hay datos disponibles
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 mb-3">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title"><i class="bi bi-pie-chart"></i> Distribución de Costos (Mes Actual)</h3>
+            </div>
+            <div class="card-body">
+                <canvas id="costDistributionChart" style="height: 250px;"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Acciones rápidas -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title"><i class="bi bi-lightning"></i> Acciones Rápidas</h3>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3 mb-2">
+                        <a href="{% url 'ingredients:ingredient_create' %}" class="btn btn-outline-primary btn-block w-100">
+                            <i class="bi bi-plus-circle"></i> Nuevo Ingrediente
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <a href="{% url 'ingredients:price_create' %}" class="btn btn-outline-success btn-block w-100">
+                            <i class="bi bi-cash"></i> Registrar Precio
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <a href="{% url 'recipes:recipe_create' %}" class="btn btn-outline-info btn-block w-100">
+                            <i class="bi bi-journal-plus"></i> Nueva Receta
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <a href="{% url 'costs:fixed_cost_create' %}" class="btn btn-outline-warning btn-block w-100">
+                            <i class="bi bi-receipt"></i> Registrar Costo Fijo
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+    // Gráfico de líneas - Costos por mes
+    const ctx = document.getElementById('costsChart');
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: {{ chart_labels|safe }},
+            datasets: [{
+                label: 'Ingredientes',
+                data: {{ chart_ingredient_data|safe }},
+                borderColor: 'rgb(54, 162, 235)',
+                backgroundColor: 'rgba(54, 162, 235, 0.1)',
+                tension: 0.4,
+                fill: true
+            }, {
+                label: 'Transporte',
+                data: {{ chart_transport_data|safe }},
+                borderColor: 'rgb(75, 192, 192)',
+                backgroundColor: 'rgba(75, 192, 192, 0.1)',
+                tension: 0.4,
+                fill: true
+            }, {
+                label: 'Costos Fijos',
+                data: {{ chart_fixed_data|safe }},
+                borderColor: 'rgb(255, 159, 64)',
+                backgroundColor: 'rgba(255, 159, 64, 0.1)',
+                tension: 0.4,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'top',
+                },
+                tooltip: {
+                    mode: 'index',
+                    intersect: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    stacked: false,
+                    ticks: {
+                        callback: function(value) {
+                            return '$' + value.toLocaleString();
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    // Gráfico de pie - Distribución de costos
+    const ctxPie = document.getElementById('costDistributionChart');
+    new Chart(ctxPie, {
+        type: 'doughnut',
+        data: {
+            labels: ['Ingredientes', 'Transporte', 'Costos Fijos'],
+            datasets: [{
+                data: [
+                    {{ total_ingredient_cost }},
+                    {{ total_transport_cost }},
+                    {{ total_fixed_cost }}
+                ],
+                backgroundColor: [
+                    'rgba(54, 162, 235, 0.8)',
+                    'rgba(75, 192, 192, 0.8)',
+                    'rgba(255, 159, 64, 0.8)'
+                ],
+                borderColor: [
+                    'rgb(54, 162, 235)',
+                    'rgb(75, 192, 192)',
+                    'rgb(255, 159, 64)'
+                ],
+                borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            let label = context.label || '';
+                            if (label) {
+                                label += ': ';
+                            }
+                            label += '$' + context.parsed.toLocaleString('es-MX', {
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 2
+                            });
+                            
+                            // Calcular porcentaje
+                            let total = context.dataset.data.reduce((a, b) => a + b, 0);
+                            let percentage = ((context.parsed / total) * 100).toFixed(1);
+                            label += ' (' + percentage + '%)';
+                            
+                            return label;
+                        }
+                    }
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

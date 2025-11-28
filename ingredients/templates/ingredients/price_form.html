@@ -1,0 +1,215 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if price %}Editar{% else %}Registrar{% endif %} Precio - BakeBalance{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h1>
+            <i class="bi bi-cash-stack"></i>
+            {% if price %}Editar Precio{% else %}Registrar Precio{% endif %}
+        </h1>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-body">
+                <form method="post" id="priceForm">
+                    {% csrf_token %}
+                    
+                    <div class="mb-3">
+                        <label for="ingredient" class="form-label">Ingrediente *</label>
+                        <select class="form-select" id="ingredient" name="ingredient" required>
+                            <option value="">Selecciona un ingrediente</option>
+                            {% for ingredient in ingredients %}
+                                <option value="{{ ingredient.pk }}" 
+                                        data-unit-type="{{ ingredient.default_unit.unit_type.name|default:'' }}"
+                                        data-unit-type-id="{{ ingredient.default_unit.unit_type.pk|default:'' }}"
+                                        {% if price.ingredient.pk == ingredient.pk %}selected{% endif %}>
+                                    {{ ingredient.name }} 
+                                    {% if ingredient.default_unit %}
+                                        ({{ ingredient.default_unit.unit_type.name }})
+                                    {% endif %}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="quantity" class="form-label">Cantidad *</label>
+                                <input type="number" step="0.001" class="form-control" id="quantity" 
+                                       name="quantity" value="{{ price.quantity|default:'' }}" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="unit" class="form-label">Unidad *</label>
+                                <select class="form-select" id="unit" name="unit" required>
+                                    <option value="">Selecciona primero un ingrediente</option>
+                                </select>
+                                <small class="text-muted" id="unitHint">Las unidades disponibles dependen del tipo del ingrediente.</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="price" class="form-label">Precio Total *</label>
+                        <div class="input-group">
+                            <span class="input-group-text">$</span>
+                            <input type="number" step="0.01" class="form-control" id="price" 
+                                   name="price" value="{{ price.price|default:'' }}" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="purchase_date" class="form-label">Fecha de Compra *</label>
+                        <input type="date" class="form-control" id="purchase_date" 
+                               name="purchase_date" value="{{ price.purchase_date|date:'Y-m-d'|default:today }}" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="supplier" class="form-label">Proveedor</label>
+                        <input type="text" class="form-control" id="supplier" 
+                               name="supplier" value="{{ price.supplier|default:'' }}"
+                               placeholder="Ej: Costco, Sam's Club, Mercado local">
+                    </div>
+
+                    <div class="mb-3 form-check">
+                        <input type="checkbox" class="form-check-input" id="is_active" name="is_active"
+                               {% if price.is_active or not price %}checked{% endif %}>
+                        <label class="form-check-label" for="is_active">
+                            Marcar como precio activo
+                        </label>
+                        <div class="form-text">
+                            El precio activo se usará para calcular costos en las recetas. 
+                            Al marcar éste como activo, los demás precios del ingrediente se desactivarán automáticamente.
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a href="{% if price %}{% url 'ingredients:ingredient_detail' price.ingredient.pk %}{% else %}{% url 'ingredients:price_list' %}{% endif %}" 
+                           class="btn btn-secondary">
+                            <i class="bi bi-arrow-left"></i> Cancelar
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> Guardar Precio
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card bg-light">
+            <div class="card-body">
+                <h5 class="card-title"><i class="bi bi-lightbulb"></i> Ejemplo</h5>
+                <p class="small">
+                    <strong>Si compraste:</strong><br>
+                    • 1 kg de harina por $25
+                </p>
+                <p class="small">
+                    <strong>Registra:</strong><br>
+                    • Cantidad: 1<br>
+                    • Unidad: Kilogramo (kg)<br>
+                    • Precio: 25
+                </p>
+                <p class="small">
+                    El sistema automáticamente calculará que cada gramo cuesta $0.025
+                </p>
+            </div>
+        </div>
+        
+        <div class="card bg-info bg-opacity-10 border-info mt-3">
+            <div class="card-body">
+                <h6 class="card-title"><i class="bi bi-info-circle"></i> ¿Cómo funciona?</h6>
+                <p class="small mb-2">
+                    Puedes registrar el precio en cualquier unidad del mismo tipo:
+                </p>
+                <ul class="small mb-0">
+                    <li><strong>Peso:</strong> g, kg, lb, oz</li>
+                    <li><strong>Volumen:</strong> ml, L, taza, cda</li>
+                    <li><strong>Unidad:</strong> pieza, paquete, caja</li>
+                </ul>
+                <p class="small mt-2 mb-0">
+                    El sistema convierte automáticamente todo a la unidad base y luego puede calcular el costo en cualquier otra unidad del mismo tipo.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Datos de unidades organizadas por tipo
+const unitsByType = {
+    {% for unit_type in unit_types %}
+    {{ unit_type.pk }}: [
+        {% for unit in unit_type.units.all %}
+        {
+            id: {{ unit.pk }}, 
+            name: "{{ unit.name }}", 
+            abbr: "{{ unit.abbreviation }}",
+            isBase: {{ unit.is_base|yesno:"true,false" }}
+        }{% if not forloop.last %},{% endif %}
+        {% endfor %}
+    ]{% if not forloop.last %},{% endif %}
+    {% endfor %}
+};
+
+// Función para actualizar las unidades disponibles según el ingrediente
+function updateAvailableUnits() {
+    const ingredientSelect = document.getElementById('ingredient');
+    const unitSelect = document.getElementById('unit');
+    const unitHint = document.getElementById('unitHint');
+    
+    const selectedOption = ingredientSelect.options[ingredientSelect.selectedIndex];
+    const unitTypeName = selectedOption.dataset.unitType;
+    const unitTypeId = selectedOption.dataset.unitTypeId;
+    
+    // Limpiar opciones actuales
+    unitSelect.innerHTML = '<option value="">Selecciona una unidad</option>';
+    
+    if (!ingredientSelect.value || !unitTypeId) {
+        unitHint.textContent = 'Selecciona primero un ingrediente para ver las unidades disponibles.';
+        unitHint.className = 'text-muted';
+        return;
+    }
+    
+    // Obtener unidades del tipo correspondiente
+    const availableUnits = unitsByType[unitTypeId] || [];
+    
+    if (availableUnits.length === 0) {
+        unitHint.textContent = 'Este ingrediente no tiene unidades configuradas.';
+        unitHint.className = 'text-danger';
+        return;
+    }
+    
+    // Agregar unidades al select
+    availableUnits.forEach(unit => {
+        const option = document.createElement('option');
+        option.value = unit.id;
+        option.textContent = `${unit.name} (${unit.abbr})`;
+        {% if price %}
+        if (unit.id === {{ price.unit.pk }}) {
+            option.selected = true;
+        }
+        {% endif %}
+        unitSelect.appendChild(option);
+    });
+    
+    // Actualizar el hint
+    unitHint.textContent = `Este ingrediente usa unidades de tipo: ${unitTypeName}`;
+    unitHint.className = 'text-success';
+}
+
+// Event listener para cuando cambie el ingrediente
+document.getElementById('ingredient').addEventListener('change', updateAvailableUnits);
+
+// Inicializar al cargar la página
+document.addEventListener('DOMContentLoaded', updateAvailableUnits);
+</script>
+{% endblock %}

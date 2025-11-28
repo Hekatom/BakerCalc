@@ -1,0 +1,156 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if production_log %}Editar{% else %}Registrar{% endif %} Producción - BakeBalance{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h1>
+            <i class="bi bi-clipboard-check"></i>
+            {% if production_log %}Editar Producción{% else %}Registrar Producción{% endif %}
+        </h1>
+        <p class="text-muted">Receta: {{ recipe.name }} ({{ recipe.servings }} porciones)</p>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-body">
+                <form method="post" id="productionForm">
+                    {% csrf_token %}
+                    
+                    <div class="mb-3">
+                        <label for="production_date" class="form-label">Fecha de Producción *</label>
+                        <input type="date" class="form-control" id="production_date" name="production_date" 
+                               value="{{ production_log.production_date|date:'Y-m-d'|default:today }}" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="quantity_produced" class="form-label">Cantidad Producida *</label>
+                        <input type="number" class="form-control" id="quantity_produced" name="quantity_produced" 
+                               value="{{ production_log.quantity_produced|default:'' }}" min="1" required>
+                        <small class="text-muted">Número de porciones/unidades producidas</small>
+                    </div>
+
+                    <div class="card bg-light mb-3">
+                        <div class="card-body">
+                            <h6 class="card-title">Cálculo de Costos de Ingredientes</h6>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <p class="mb-1"><small><strong>Costo por porción:</strong></small></p>
+                                    <p class="h5 text-primary">${{ cost_per_serving|floatformat:2 }}</p>
+                                </div>
+                                <div class="col-md-6">
+                                    <p class="mb-1"><small><strong>Costo total estimado:</strong></small></p>
+                                    <p class="h5 text-success" id="estimatedCost">$0.00</p>
+                                </div>
+                            </div>
+                            <small class="text-muted">
+                                <i class="bi bi-info-circle"></i> 
+                                El costo total se calcula multiplicando el costo por porción × cantidad producida
+                            </small>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i> 
+                        Los costos de transporte se agregan después de crear el registro de producción
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="allocated_fixed_cost" class="form-label">Costos Fijos ADICIONALES Asignados</label>
+                        <div class="input-group">
+                            <span class="input-group-text">$</span>
+                            <input type="number" step="0.01" class="form-control" id="allocated_fixed_cost" 
+                                   name="allocated_fixed_cost" value="{{ production_log.allocated_fixed_cost|default:'0' }}">
+                        </div>
+                        <small class="text-muted">
+                            Gastos extraordinarios. Los costos fijos regulares se calculan al distribuir los costos mensuales.
+                        </small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="notes" class="form-label">Notas</label>
+                        <textarea class="form-control" id="notes" name="notes" rows="3" 
+                                  placeholder="Ej: Producción especial para evento, ajustes en la receta, etc.">{{ production_log.notes|default:'' }}</textarea>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a href="{% url 'recipes:recipe_detail' recipe.pk %}" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left"></i> Cancelar
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> Guardar y Continuar
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title"><i class="bi bi-info-circle"></i> Información</h5>
+            </div>
+            <div class="card-body">
+                <p class="small mb-3">
+                    Después de crear el registro, podrás agregar los viajes de transporte 
+                    asociados a esta producción.
+                </p>
+                <hr>
+                <p class="small mb-2"><strong>Fórmula de Costo Total:</strong></p>
+                <div class="small bg-light p-2 rounded mb-3">
+                    <code>
+                        Costo Total = <br>
+                        &nbsp;&nbsp;(Costo/porción × Cantidad) <br>
+                        &nbsp;&nbsp;+ Transporte <br>
+                        &nbsp;&nbsp;+ Costos Fijos
+                    </code>
+                </div>
+                <p class="small mb-2"><strong>Costo por Unidad:</strong></p>
+                <div class="small bg-light p-2 rounded">
+                    <code>
+                        Costo/Unidad = <br>
+                        &nbsp;&nbsp;Costo Total / Cantidad Producida
+                    </code>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card mt-3 bg-warning bg-opacity-10 border-warning">
+            <div class="card-body">
+                <h6 class="card-title"><i class="bi bi-calculator"></i> Ejemplo</h6>
+                <p class="small mb-2">
+                    Si tu receta tiene <strong>{{ recipe.servings }} porciones</strong> y 
+                    produces <strong>12 porciones</strong>:
+                </p>
+                <ul class="small mb-0">
+                    <li>Costo por porción: ${{ cost_per_serving|floatformat:2 }}</li>
+                    <li>Costo total ingredientes: ${{ cost_per_serving|floatformat:2 }} × 12 = ${% widthratio cost_per_serving 1 12 %}</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Calcular y mostrar el costo estimado al cambiar la cantidad
+const costPerServing = parseFloat('{{ cost_per_serving }}');
+
+document.getElementById('quantity_produced').addEventListener('input', function() {
+    const quantity = parseFloat(this.value) || 0;
+    const estimatedCost = costPerServing * quantity;
+    document.getElementById('estimatedCost').textContent = '$' + estimatedCost.toFixed(2);
+});
+
+// Inicializar el costo estimado si hay cantidad
+document.addEventListener('DOMContentLoaded', function() {
+    const quantityInput = document.getElementById('quantity_produced');
+    if (quantityInput.value) {
+        quantityInput.dispatchEvent(new Event('input'));
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,118 @@
+{% extends 'base.html' %}
+
+{% block title %}Ingredientes - BakeBalance{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12 d-flex justify-content-between align-items-center">
+        <h1><i class="bi bi-box-seam"></i> Ingredientes</h1>
+        <a href="{% url 'ingredients:ingredient_create' %}" class="btn btn-primary">
+            <i class="bi bi-plus-circle"></i> Nuevo Ingrediente
+        </a>
+    </div>
+</div>
+
+<!-- Filtros -->
+<div class="row mb-3">
+    <div class="col-md-6">
+        <form method="get" class="d-flex gap-2">
+            <select name="category" class="form-select" onchange="this.form.submit()">
+                <option value="">Todas las categorías</option>
+                {% for value, label in categories %}
+                    <option value="{{ value }}" {% if selected_category == value %}selected{% endif %}>
+                        {{ label }}
+                    </option>
+                {% endfor %}
+            </select>
+            {% if selected_category %}
+                <a href="{% url 'ingredients:ingredient_list' %}" class="btn btn-outline-secondary">
+                    <i class="bi bi-x-circle"></i> Limpiar
+                </a>
+            {% endif %}
+        </form>
+    </div>
+</div>
+
+<!-- Lista de ingredientes -->
+<div class="row">
+    <div class="col-12">
+        {% if ingredients %}
+            <div class="card">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Nombre</th>
+                                <th>Categoría</th>
+                                <th>Unidades Disponibles</th>
+                                <th>Precio Activo</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for ingredient in ingredients %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ ingredient.name }}</strong>
+                                        {% if ingredient.description %}
+                                            <br><small class="text-muted">{{ ingredient.description|truncatewords:10 }}</small>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-secondary">
+                                            {{ ingredient.get_category_display }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {% if ingredient.default_weight_unit %}
+                                            <span class="badge bg-info">Peso: {{ ingredient.default_weight_unit.abbreviation }}</span>
+                                        {% endif %}
+                                        {% if ingredient.default_volume_unit %}
+                                            <span class="badge bg-warning">Volumen: {{ ingredient.default_volume_unit.abbreviation }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% with active_price=ingredient.get_active_price %}
+                                            {% if active_price %}
+                                                <span class="text-success">
+                                                    <strong>{{ active_price.get_display_price }}</strong>
+                                                </span>
+                                                <br>
+                                                <small class="text-muted">
+                                                    Actualizado: {{ active_price.purchase_date|date:"d/m/Y" }}
+                                                </small>
+                                            {% else %}
+                                                <span class="text-muted">Sin precio</span>
+                                            {% endif %}
+                                        {% endwith %}
+                                    </td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <a href="{% url 'ingredients:ingredient_detail' ingredient.pk %}" 
+                                               class="btn btn-outline-primary" title="Ver detalle">
+                                                <i class="bi bi-eye"></i>
+                                            </a>
+                                            <a href="{% url 'ingredients:ingredient_edit' ingredient.pk %}" 
+                                               class="btn btn-outline-secondary" title="Editar">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        {% else %}
+            <div class="alert alert-info">
+                <i class="bi bi-info-circle"></i>
+                No hay ingredientes registrados.
+                <a href="{% url 'ingredients:ingredient_create' %}" class="alert-link">
+                    Crear el primero
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

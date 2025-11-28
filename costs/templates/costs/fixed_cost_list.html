@@ -1,0 +1,82 @@
+<!-- ============================================ -->
+<!-- costs/templates/costs/fixed_cost_list.html -->
+<!-- ============================================ -->
+{% extends 'base.html' %}
+
+{% block title %}Costos Fijos - BakeBalance{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-6">
+        <h1><i class="bi bi-receipt"></i> Costos Fijos</h1>
+    </div>
+    <div class="col-md-6 text-end">
+        <a href="{% url 'costs:fixed_cost_create' %}" class="btn btn-primary">
+            <i class="bi bi-plus-circle"></i> Registrar Costo
+        </a>
+    </div>
+</div>
+
+<div class="row mb-3">
+    <div class="col-md-4">
+        <form method="get">
+            <div class="input-group">
+                <input type="month" name="month" class="form-control" value="{{ selected_month }}">
+                <button type="submit" class="btn btn-secondary">
+                    <i class="bi bi-filter"></i> Filtrar
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-body">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Tipo</th>
+                            <th>Mes</th>
+                            <th>Monto</th>
+                            <th>Fecha de Pago</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for cost in costs %}
+                        <tr>
+                            <td><strong>{{ cost.fixed_cost_type.name }}</strong></td>
+                            <td>{{ cost.month|date:"F Y" }}</td>
+                            <td>${{ cost.amount|floatformat:2 }}</td>
+                            <td>{{ cost.payment_date|date:"d/m/Y" }}</td>
+                            <td>
+                                <!-- Botón Editar -->
+                                <a href="{% url 'costs:fixed_cost_edit' cost.pk %}" class="btn btn-sm btn-warning">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+
+                                <!-- Botón Borrar -->
+                                <form action="{% url 'costs:fixed_cost_delete' cost.pk %}" method="POST" style="display:inline;">
+                                    {% csrf_token %}
+                                    <button type="submit"
+                                            class="btn btn-sm btn-danger"
+                                            onclick="return confirm('¿Estás seguro de que deseas borrar este costo fijo?');">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="5" class="text-center text-muted">No hay costos fijos registrados</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

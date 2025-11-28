@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if recipe %}Editar{% else %}Nueva{% endif %} Receta - BakeBalance{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h1>
+            <i class="bi bi-journal-text"></i>
+            {% if recipe %}Editar Receta{% else %}Nueva Receta{% endif %}
+        </h1>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Nombre de la Receta *</label>
+                        <input type="text" class="form-control" id="name" name="name" 
+                               value="{{ recipe.name|default:'' }}" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Descripción</label>
+                        <textarea class="form-control" id="description" name="description" rows="3">{{ recipe.description|default:'' }}</textarea>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="servings" class="form-label">Porciones *</label>
+                                <input type="number" class="form-control" id="servings" name="servings" 
+                                       value="{{ recipe.servings|default:'1' }}" min="1" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="preparation_time" class="form-label">Tiempo de Preparación (minutos)</label>
+                                <input type="number" class="form-control" id="preparation_time" 
+                                       name="preparation_time" value="{{ recipe.preparation_time|default:'' }}">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="notes" class="form-label">Notas</label>
+                        <textarea class="form-control" id="notes" name="notes" rows="3">{{ recipe.notes|default:'' }}</textarea>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a href="{% url 'recipes:recipe_list' %}" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left"></i> Cancelar
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> Guardar
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

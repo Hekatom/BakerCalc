@@ -1,0 +1,308 @@
+{% extends 'base.html' %}
+
+{% block title %}Simulador de Costos - BakeBalance{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h1><i class="bi bi-calculator"></i> Simulador de Costos</h1>
+        <p class="text-muted">Simula el costo de producción antes de registrar</p>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="bi bi-sliders"></i> Parámetros de Simulación</h5>
+            </div>
+            <div class="card-body">
+                <form id="simulatorForm">
+                    {% csrf_token %}
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Receta *</label>
+                        <select name="recipe_id" id="recipe_id" class="form-select" required>
+                            <option value="">Selecciona una receta...</option>
+                            {% for recipe in recipes %}
+                            <option value="{{ recipe.id }}">{{ recipe.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Cantidad a Producir *</label>
+                        <input type="number" name="quantity" id="quantity" class="form-control" 
+                               value="1" min="1" required>
+                        <small class="text-muted">Número de unidades</small>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Distancia de Transporte (km)</label>
+                        <input type="number" name="transport_distance" id="transport_distance" 
+                               class="form-control" value="0" min="0" step="0.1">
+                        <small class="text-muted">Dejar en 0 si no aplica</small>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Asignación de Costos Fijos ($)</label>
+                        <input type="number" name="fixed_cost_allocation" id="fixed_cost_allocation" 
+                               class="form-control" value="0" min="0" step="0.01">
+                        <small class="text-muted">Costos fijos prorrateados</small>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-calculator"></i> Calcular Costos
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary" onclick="resetForm()">
+                            <i class="bi bi-arrow-counterclockwise"></i> Limpiar
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Info de configuración de transporte -->
+        {% if transport_configs %}
+        <div class="card mt-3">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="bi bi-truck"></i> Configuración de Transporte Activa</h6>
+            </div>
+            <div class="card-body">
+                {% for config in transport_configs %}
+                <div class="mb-2">
+                    <strong>{{ config.vehicle_name }}</strong><br>
+                    <small class="text-muted">
+                        {{ config.fuel_efficiency }} {{ config.efficiency_unit.name }}<br>
+                        Combustible: ${{ config.fuel_price_per_liter }}/L
+                    </small>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    
+    <div class="col-md-8">
+        <!-- Resultados -->
+        <div id="resultsSection" style="display: none;">
+            <div class="card mb-3">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="bi bi-check-circle"></i> Resultados de la Simulación</h5>
+                </div>
+                <div class="card-body">
+                    <h4 class="mb-3" id="recipeName"></h4>
+                    
+                    <div class="row mb-4">
+                        <div class="col-md-3">
+                            <div class="text-center p-3 border rounded">
+                                <h6 class="text-muted mb-2">Cantidad</h6>
+                                <h3 class="text-primary mb-0" id="resultQuantity">0</h3>
+                                <small>unidades</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="text-center p-3 border rounded">
+                                <h6 class="text-muted mb-2">Costo/Unidad</h6>
+                                <h3 class="text-success mb-0" id="resultCostPerUnit">$0.00</h3>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="text-center p-3 border rounded">
+                                <h6 class="text-muted mb-2">Costo Total</h6>
+                                <h3 class="text-info mb-0" id="resultTotalCost">$0.00</h3>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="text-center p-3 border rounded bg-light">
+                                <h6 class="text-muted mb-2">Precio Sugerido*</h6>
+                                <h3 class="text-warning mb-0" id="suggestedPrice">$0.00</h3>
+                                <small>Margen 40%</small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6 class="mb-3"><i class="bi bi-pie-chart"></i> Desglose de Costos</h6>
+                            <table class="table table-sm">
+                                <tbody>
+                                    <tr>
+                                        <td>Ingredientes:</td>
+                                        <td class="text-end"><strong id="resultIngredientCost">$0.00</strong></td>
+                                    </tr>
+                                    <tr>
+                                        <td>Transporte:</td>
+                                        <td class="text-end"><strong id="resultTransportCost">$0.00</strong></td>
+                                    </tr>
+                                    <tr>
+                                        <td>Costos Fijos:</td>
+                                        <td class="text-end"><strong id="resultFixedCost">$0.00</strong></td>
+                                    </tr>
+                                    <tr class="table-dark">
+                                        <td><strong>Total:</strong></td>
+                                        <td class="text-end"><strong id="resultTotalCost2">$0.00</strong></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <canvas id="costPieChart" style="max-height: 200px;"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Breakdown de ingredientes -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-list-check"></i> Desglose de Ingredientes</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-sm" id="ingredientsTable">
+                            <thead>
+                                <tr>
+                                    <th>Ingrediente</th>
+                                    <th>Cantidad/Unidad</th>
+                                    <th class="text-end">Costo/Unidad</th>
+                                    <th class="text-end">Costo Total</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ingredientsTableBody">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Placeholder inicial -->
+        <div id="placeholderSection">
+            <div class="card">
+                <div class="card-body text-center py-5">
+                    <i class="bi bi-calculator" style="font-size: 4rem; color: #ccc;"></i>
+                    <h4 class="mt-3 text-muted">Configura los parámetros y presiona "Calcular Costos"</h4>
+                    <p class="text-muted">Los resultados aparecerán aquí</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+let costChart = null;
+
+document.getElementById('simulatorForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const formData = new FormData(this);
+    
+    fetch('{% url "core:cost_simulator" %}', {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showResults(data);
+        } else {
+            alert('Error: ' + data.error);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error al calcular costos');
+    });
+});
+
+function showResults(data) {
+    // Ocultar placeholder y mostrar resultados
+    document.getElementById('placeholderSection').style.display = 'none';
+    document.getElementById('resultsSection').style.display = 'block';
+    
+    // Llenar datos
+    document.getElementById('recipeName').textContent = data.recipe_name;
+    document.getElementById('resultQuantity').textContent = data.quantity;
+    document.getElementById('resultCostPerUnit').textContent = '$' + data.cost_per_unit.toFixed(2);
+    document.getElementById('resultTotalCost').textContent = '$' + data.total_cost.toFixed(2);
+    document.getElementById('resultTotalCost2').textContent = '$' + data.total_cost.toFixed(2);
+    
+    // Precio sugerido con 40% de margen
+    const suggestedPrice = data.cost_per_unit * 1.4;
+    document.getElementById('suggestedPrice').textContent = '$' + suggestedPrice.toFixed(2);
+    
+    // Desglose
+    document.getElementById('resultIngredientCost').textContent = '$' + data.total_ingredient_cost.toFixed(2);
+    document.getElementById('resultTransportCost').textContent = '$' + data.transport_cost.toFixed(2);
+    document.getElementById('resultFixedCost').textContent = '$' + data.fixed_cost_allocation.toFixed(2);
+    
+    // Tabla de ingredientes
+    const tbody = document.getElementById('ingredientsTableBody');
+    tbody.innerHTML = '';
+    data.ingredients_breakdown.forEach(ing => {
+        const row = `
+            <tr>
+                <td>${ing.name}</td>
+                <td>${ing.quantity} ${ing.unit}</td>
+                <td class="text-end">$${ing.cost_per_unit.toFixed(2)}</td>
+                <td class="text-end">$${ing.total_cost.toFixed(2)}</td>
+            </tr>
+        `;
+        tbody.innerHTML += row;
+    });
+    
+    // Gráfico de pie
+    updatePieChart(data);
+}
+
+function updatePieChart(data) {
+    const ctx = document.getElementById('costPieChart');
+    
+    if (costChart) {
+        costChart.destroy();
+    }
+    
+    costChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Ingredientes', 'Transporte', 'Costos Fijos'],
+            datasets: [{
+                data: [
+                    data.total_ingredient_cost,
+                    data.transport_cost,
+                    data.fixed_cost_allocation
+                ],
+                backgroundColor: [
+                    'rgba(54, 162, 235, 0.8)',
+                    'rgba(75, 192, 192, 0.8)',
+                    'rgba(255, 159, 64, 0.8)'
+                ]
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                }
+            }
+        }
+    });
+}
+
+function resetForm() {
+    document.getElementById('simulatorForm').reset();
+    document.getElementById('placeholderSection').style.display = 'block';
+    document.getElementById('resultsSection').style.display = 'none';
+}
+</script>
+{% endblock %}

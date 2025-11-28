@@ -1,0 +1,169 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if ingredient %}Editar{% else %}Nuevo{% endif %} Ingrediente - BakeBalance{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h1>
+            <i class="bi bi-box-seam"></i>
+            {% if ingredient %}Editar Ingrediente{% else %}Nuevo Ingrediente{% endif %}
+        </h1>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Nombre *</label>
+                        <input type="text" class="form-control" id="name" name="name" 
+                               value="{{ ingredient.name|default:'' }}" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="category" class="form-label">Categoría *</label>
+                        <select class="form-select" id="category" name="category" required>
+                            <option value="">Selecciona una categoría</option>
+                            {% for value, label in categories %}
+                                <option value="{{ value }}" 
+                                        {% if ingredient.category == value %}selected{% endif %}>
+                                    {{ label }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="default_unit" class="form-label">Tipo de Unidad *</label>
+                        <p class="text-muted small mb-2">
+                            Selecciona el tipo de unidad que usarás para este ingrediente. 
+                            Esto determinará las unidades disponibles al registrar precios.
+                        </p>
+                        
+                        <select class="form-select" id="default_unit" name="default_unit" required>
+                            <option value="">Selecciona una unidad</option>
+                            {% for unit_type in unit_types %}
+                                <optgroup label="{{ unit_type.name }}">
+                                    {% for unit in unit_type.units.all %}
+                                        <option value="{{ unit.pk }}"
+                                                data-unit-type="{{ unit_type.name }}"
+                                                {% if ingredient.default_unit.pk == unit.pk %}selected{% endif %}>
+                                            {{ unit.name }} ({{ unit.abbreviation }})
+                                        </option>
+                                    {% endfor %}
+                                </optgroup>
+                            {% endfor %}
+                        </select>
+                        
+                        <div id="unitTypeInfo" class="alert alert-info mt-2" style="display: none;">
+                            <small id="unitTypeText"></small>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Descripción</label>
+                        <textarea class="form-control" id="description" name="description" rows="3">{{ ingredient.description|default:'' }}</textarea>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a href="{% url 'ingredients:ingredient_list' %}" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left"></i> Cancelar
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> Guardar
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card bg-light">
+            <div class="card-body">
+                <h5 class="card-title"><i class="bi bi-info-circle"></i> Tipos de Unidades</h5>
+                
+                <div class="mb-3">
+                    <h6><i class="bi bi-weight"></i> Peso</h6>
+                    <p class="small mb-1">Para ingredientes sólidos que se pesan.</p>
+                    <p class="small text-muted mb-0">
+                        <strong>Ejemplos:</strong> Harina, azúcar, chocolate, mantequilla, frutas secas
+                    </p>
+                </div>
+                
+                <hr>
+                
+                <div class="mb-3">
+                    <h6><i class="bi bi-droplet"></i> Volumen</h6>
+                    <p class="small mb-1">Para ingredientes líquidos o que se miden en volumen.</p>
+                    <p class="small text-muted mb-0">
+                        <strong>Ejemplos:</strong> Leche, aceite, agua, extractos, colorantes líquidos
+                    </p>
+                </div>
+                
+                <hr>
+                
+                <div>
+                    <h6><i class="bi bi-box"></i> Unidad</h6>
+                    <p class="small mb-1">Para ingredientes que se venden por pieza o paquete.</p>
+                    <p class="small text-muted mb-0">
+                        <strong>Ejemplos:</strong> Huevos (pieza), sobres de levadura (paquete), cajas de gelatina
+                    </p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card bg-warning bg-opacity-10 border-warning mt-3">
+            <div class="card-body">
+                <h6 class="card-title"><i class="bi bi-exclamation-triangle"></i> Importante</h6>
+                <p class="small mb-0">
+                    Una vez que registres precios para este ingrediente, no podrás cambiar el tipo de unidad. 
+                    Elige cuidadosamente.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Mostrar información sobre el tipo de unidad seleccionado
+document.getElementById('default_unit').addEventListener('change', function() {
+    const selectedOption = this.options[this.selectedIndex];
+    const unitType = selectedOption.dataset.unitType;
+    const infoDiv = document.getElementById('unitTypeInfo');
+    const infoText = document.getElementById('unitTypeText');
+    
+    if (unitType) {
+        let message = '';
+        switch(unitType) {
+            case 'Peso':
+                message = '<strong>Tipo: Peso</strong> - Podrás registrar precios en cualquier unidad de peso (g, kg, lb, oz, etc.) y el sistema convertirá automáticamente a gramos como unidad base.';
+                break;
+            case 'Volumen':
+                message = '<strong>Tipo: Volumen</strong> - Podrás registrar precios en cualquier unidad de volumen (ml, L, taza, cda, etc.) y el sistema convertirá automáticamente a mililitros como unidad base.';
+                break;
+            case 'Unidad':
+                message = '<strong>Tipo: Unidad</strong> - Ideal para ingredientes que se compran por pieza, paquete o caja. El sistema calculará el costo por unidad.';
+                break;
+        }
+        infoText.innerHTML = message;
+        infoDiv.style.display = 'block';
+    } else {
+        infoDiv.style.display = 'none';
+    }
+});
+
+// Mostrar info si hay unidad preseleccionada
+document.addEventListener('DOMContentLoaded', function() {
+    const unitSelect = document.getElementById('default_unit');
+    if (unitSelect.value) {
+        unitSelect.dispatchEvent(new Event('change'));
+    }
+});
+</script>
+{% endblock %}

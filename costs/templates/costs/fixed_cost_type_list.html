@@ -1,0 +1,54 @@
+<!-- ============================================ -->
+<!-- costs/templates/costs/fixed_cost_type_list.html -->
+<!-- ============================================ -->
+{% extends 'base.html' %}
+
+{% block title %}Tipos de Costos Fijos - BakeBalance{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-6">
+        <h1><i class="bi bi-tag"></i> Tipos de Costos Fijos</h1>
+    </div>
+    <div class="col-md-6 text-end">
+        <a href="{% url 'costs:fixed_cost_type_create' %}" class="btn btn-primary">
+            <i class="bi bi-plus-circle"></i> Nuevo Tipo
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-body">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Nombre</th>
+                            <th>Descripción</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for cost_type in cost_types %}
+                        <tr>
+                            <td><strong>{{ cost_type.name }}</strong></td>
+                            <td>{{ cost_type.description|default:"-" }}</td>
+                            <td>
+                                <a href="{% url 'costs:fixed_cost_type_edit' cost_type.pk %}" class="btn btn-sm btn-warning">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="3" class="text-center text-muted">No hay tipos de costos fijos</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

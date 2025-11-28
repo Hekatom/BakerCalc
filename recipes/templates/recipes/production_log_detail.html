@@ -1,0 +1,344 @@
+{% extends 'base.html' %}
+
+{% block title %}Detalle de Producción - BakeBalance{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'recipes:recipe_list' %}">Recetas</a></li>
+                <li class="breadcrumb-item"><a href="{% url 'recipes:recipe_detail' production_log.recipe.pk %}">{{ production_log.recipe.name }}</a></li>
+                <li class="breadcrumb-item active">Producción {{ production_log.production_date }}</li>
+            </ol>
+        </nav>
+        
+        <h1>
+            <i class="bi bi-clipboard-check"></i>
+            Producción: {{ production_log.recipe.name }}
+        </h1>
+        <p class="text-muted">{{ production_log.production_date|date:"d/m/Y" }}</p>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Resumen de Costos -->
+    <div class="col-md-4 mb-4">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="card-title mb-0">Resumen de Costos</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-sm">
+                    <tr>
+                        <td>Ingredientes:</td>
+                        <td class="text-end"><strong>${{ production_log.total_ingredient_cost|floatformat:2 }}</strong></td>
+                    </tr>
+                    <tr>
+                        <td>Transporte:</td>
+                        <td class="text-end"><strong>${{ total_transport|floatformat:2 }}</strong></td>
+                    </tr>
+                    <tr>
+                        <td>Costos Variables:</td>
+                        <td class="text-end"><strong>${{ total_variable|floatformat:2 }}</strong></td>
+                    </tr>
+                    <tr>
+                        <td>Costos Fijos:</td>
+                        <td class="text-end"><strong>${{ production_log.allocated_fixed_cost|floatformat:2 }}</strong></td>
+                    </tr>
+                    <tr class="table-primary">
+                        <td><strong>Total:</strong></td>
+                        <td class="text-end"><strong>${{ production_log.total_cost|floatformat:2 }}</strong></td>
+                    </tr>
+                    <tr class="table-success">
+                        <td><strong>Costo/Unidad:</strong></td>
+                        <td class="text-end"><strong>${{ production_log.cost_per_unit|floatformat:2 }}</strong></td>
+                    </tr>
+                </table>
+                
+                <div class="mt-3">
+                    <p class="mb-1"><small><strong>Cantidad Producida:</strong></small></p>
+                    <p class="h4">{{ production_log.quantity_produced }} unidades</p>
+                </div>
+                
+                {% if production_log.notes %}
+                <div class="mt-3">
+                    <p class="mb-1"><small><strong>Notas:</strong></small></p>
+                    <p class="small">{{ production_log.notes }}</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Viajes de Transporte -->
+    <div class="col-md-8 mb-4">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-truck"></i>
+                    Viajes de Transporte
+                </h5>
+                <button class="btn btn-sm btn-primary" data-bs-toggle="collapse" data-bs-target="#addTransportForm">
+                    <i class="bi bi-plus-circle"></i> Agregar Viaje
+                </button>
+            </div>
+            
+            <!-- Formulario para agregar viaje -->
+            <div class="collapse" id="addTransportForm">
+                <div class="card-body bg-light">
+                    <form method="post" action="{% url 'recipes:production_log_add_transport' production_log.pk %}">
+                        {% csrf_token %}
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label for="transport_config" class="form-label">Vehículo *</label>
+                                <select class="form-select form-select-sm" id="transport_config" name="transport_config" required>
+                                    <option value="">Selecciona...</option>
+                                    {% for config in transport_configs %}
+                                        <option value="{{ config.id }}">
+                                            {{ config.vehicle_name }} ({{ config.efficiency_unit.code }})
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label for="distance_km" class="form-label">Distancia (km) *</label>
+                                <input type="number" step="0.01" class="form-control form-control-sm" 
+                                       id="distance_km" name="distance_km" required>
+                            </div>
+                            <div class="col-md-3">
+                                <label for="trip_date" class="form-label">Fecha *</label>
+                                <input type="date" class="form-control form-control-sm" 
+                                       id="trip_date" name="trip_date" value="{{ today }}" required>
+                            </div>
+                            <div class="col-md-2 d-flex align-items-end">
+                                <button type="submit" class="btn btn-sm btn-success w-100">
+                                    <i class="bi bi-plus"></i> Agregar
+                                </button>
+                            </div>
+                        </div>
+                        <div class="row mt-2">
+                            <div class="col-12">
+                                <input type="text" class="form-control form-control-sm" 
+                                       name="notes" placeholder="Notas (opcional)">
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Lista de viajes -->
+            <div class="card-body">
+                {% if transport_costs %}
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Fecha</th>
+                                    <th>Vehículo</th>
+                                    <th>Distancia</th>
+                                    <th>Costo</th>
+                                    <th>Notas</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for transport in transport_costs %}
+                                <tr>
+                                    <td>{{ transport.trip_date|date:"d/m/Y" }}</td>
+                                    <td>{{ transport.transport_config.vehicle_name }}</td>
+                                    <td>{{ transport.distance_km }} km</td>
+                                    <td><strong>${{ transport.calculated_cost|floatformat:2 }}</strong></td>
+                                    <td><small>{{ transport.notes|truncatewords:5 }}</small></td>
+                                    <td>
+                                        <form method="post" 
+                                              action="{% url 'recipes:production_log_delete_transport' production_log.pk transport.pk %}"
+                                              style="display:inline;"
+                                              onsubmit="return confirm('¿Eliminar este viaje?');">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                            <tfoot>
+                                <tr class="table-light">
+                                    <td colspan="3" class="text-end"><strong>Total Transporte:</strong></td>
+                                    <td colspan="3"><strong>${{ total_transport|floatformat:2 }}</strong></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="alert alert-info mb-0">
+                        <i class="bi bi-info-circle"></i>
+                        No hay viajes de transporte registrados. Usa el botón "Agregar Viaje" para registrar uno.
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- NUEVA SECCIÓN: Costos Variables -->
+<div class="row">
+    <div class="col-md-12 mb-4">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center bg-info text-white">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-bag"></i>
+                    Costos Variables (Empaque, Listón, Moño, etc.)
+                </h5>
+                <button class="btn btn-sm btn-light" data-bs-toggle="collapse" data-bs-target="#addVariableCostForm">
+                    <i class="bi bi-plus-circle"></i> Agregar Costo Variable
+                </button>
+            </div>
+            
+            <!-- Formulario para agregar costo variable -->
+            <div class="collapse" id="addVariableCostForm">
+                <div class="card-body bg-light">
+                    <form method="post" action="{% url 'recipes:production_log_add_variable_cost' production_log.pk %}">
+                        {% csrf_token %}
+                        <div class="row g-3">
+                            <div class="col-md-5">
+                                <label for="variable_cost_item" class="form-label">Item *</label>
+                                <select class="form-select form-select-sm" id="variable_cost_item" name="variable_cost_item" required>
+                                    <option value="">Selecciona un item...</option>
+                                    {% for item in variable_cost_items %}
+                                        <option value="{{ item.id }}" data-price="{{ item.unit_price }}" data-unit="{{ item.unit_name }}">
+                                            {{ item.name }} - ${{ item.unit_price }}/{{ item.unit_name }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                                <small class="text-muted">Si no encuentras el item, <a href="{% url 'costs:variable_cost_item_list' %}" target="_blank">créalo aquí</a></small>
+                            </div>
+                            <div class="col-md-3">
+                                <label for="quantity" class="form-label">Cantidad *</label>
+                                <input type="number" step="0.01" class="form-control form-control-sm" 
+                                       id="quantity" name="quantity" required>
+                                <small class="text-muted" id="unit-display"></small>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">Costo estimado</label>
+                                <p class="form-control-plaintext form-control-sm" id="estimated-cost">$0.00</p>
+                            </div>
+                            <div class="col-md-2 d-flex align-items-end">
+                                <button type="submit" class="btn btn-sm btn-success w-100">
+                                    <i class="bi bi-plus"></i> Agregar
+                                </button>
+                            </div>
+                        </div>
+                        <div class="row mt-2">
+                            <div class="col-12">
+                                <input type="text" class="form-control form-control-sm" 
+                                       name="notes" placeholder="Notas (opcional)">
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Lista de costos variables -->
+            <div class="card-body">
+                {% if variable_costs %}
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Item</th>
+                                    <th>Cantidad</th>
+                                    <th>Precio Unitario</th>
+                                    <th>Costo Total</th>
+                                    <th>Notas</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for variable in variable_costs %}
+                                <tr>
+                                    <td>{{ variable.variable_cost_item.name }}</td>
+                                    <td>{{ variable.quantity }} {{ variable.variable_cost_item.unit_name }}</td>
+                                    <td>${{ variable.unit_price_at_use|floatformat:2 }}/{{ variable.variable_cost_item.unit_name }}</td>
+                                    <td><strong>${{ variable.calculated_cost|floatformat:2 }}</strong></td>
+                                    <td><small>{{ variable.notes|truncatewords:5 }}</small></td>
+                                    <td>
+                                        <form method="post" 
+                                              action="{% url 'recipes:production_log_delete_variable_cost' production_log.pk variable.pk %}"
+                                              style="display:inline;"
+                                              onsubmit="return confirm('¿Eliminar este costo variable?');">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                            <tfoot>
+                                <tr class="table-light">
+                                    <td colspan="3" class="text-end"><strong>Total Costos Variables:</strong></td>
+                                    <td colspan="3"><strong>${{ total_variable|floatformat:2 }}</strong></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="alert alert-info mb-0">
+                        <i class="bi bi-info-circle"></i>
+                        No hay costos variables registrados. Usa el botón "Agregar Costo Variable" para registrar uno.
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <a href="{% url 'recipes:recipe_detail' production_log.recipe.pk %}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> Volver a la Receta
+        </a>
+        <a href="{% url 'recipes:production_log_edit' production_log.pk %}" class="btn btn-primary">
+            <i class="bi bi-pencil"></i> Editar Producción
+        </a>
+        <form method="post" action="{% url 'recipes:production_log_delete' production_log.pk %}" 
+              style="display:inline;" onsubmit="return confirm('¿Eliminar este registro de producción?');">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger">
+                <i class="bi bi-trash"></i> Eliminar
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Calcular costo estimado dinámicamente
+    document.getElementById('variable_cost_item').addEventListener('change', function() {
+        const selectedOption = this.options[this.selectedIndex];
+        const unitName = selectedOption.getAttribute('data-unit');
+        document.getElementById('unit-display').textContent = unitName ? `Unidad: ${unitName}` : '';
+        calculateEstimatedCost();
+    });
+    
+    document.getElementById('quantity').addEventListener('input', calculateEstimatedCost);
+    
+    function calculateEstimatedCost() {
+        const select = document.getElementById('variable_cost_item');
+        const quantityInput = document.getElementById('quantity');
+        const estimatedCostDisplay = document.getElementById('estimated-cost');
+        
+        const selectedOption = select.options[select.selectedIndex];
+        const price = parseFloat(selectedOption.getAttribute('data-price')) || 0;
+        const quantity = parseFloat(quantityInput.value) || 0;
+        
+        const total = price * quantity;
+        estimatedCostDisplay.textContent = `$${total.toFixed(2)}`;
+    }
+</script>
+{% endblock %}

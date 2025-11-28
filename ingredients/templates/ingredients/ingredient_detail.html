@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ ingredient.name }} - BakeBalance{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-6">
+        <h1><i class="bi bi-box-seam"></i> {{ ingredient.name }}</h1>
+        <p class="text-muted">{{ ingredient.get_category_display }}</p>
+    </div>
+    <div class="col-md-6 text-end">
+        <a href="{% url 'ingredients:ingredient_edit' ingredient.pk %}" class="btn btn-warning">
+            <i class="bi bi-pencil"></i> Editar
+        </a>
+        <form method="post" action="{% url 'ingredients:ingredient_delete' ingredient.pk %}" class="d-inline">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger" onclick="return confirm('¿Eliminar este ingrediente?')">
+                <i class="bi bi-trash"></i> Eliminar
+            </button>
+        </form>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">Información General</h3>
+            </div>
+            <div class="card-body">
+                <p><strong>Unidad por Defecto:</strong> {{ ingredient.default_unit }}</p>
+                {% if ingredient.description %}
+                <p><strong>Descripción:</strong> {{ ingredient.description }}</p>
+                {% endif %}
+                {% if active_price %}
+                <div class="alert alert-success">
+                    {% with base_unit=active_price.get_base_unit %}
+                    <strong>Precio Activo:</strong>
+                    ${{ active_price.price_per_base_unit|floatformat:4 }}
+                    por {{ base_unit.abbreviation }}
+                {% endwith %}
+                    <br>
+                    <small>Última compra: {{ active_price.purchase_date|date:"d/m/Y" }}</small>
+                </div>
+                {% else %}
+                <div class="alert alert-warning">
+                    <i class="bi bi-exclamation-triangle"></i> No hay precio activo para este ingrediente
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h3 class="card-title">Historial de Precios</h3>
+                <a href="{% url 'ingredients:price_create' %}?ingredient={{ ingredient.pk }}" class="btn btn-sm btn-primary">
+                    <i class="bi bi-plus"></i> Agregar Precio
+                </a>
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-sm mb-0">
+                    <thead>
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Cantidad</th>
+                            <th>Precio</th>
+                            <th>Estado</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for price in prices %}
+                        <tr>
+                            <td>{{ price.purchase_date|date:"d/m/Y" }}</td>
+                            <td>{{ price.quantity }} {{ price.unit.abbreviation }}</td>
+                            <td>${{ price.price|floatformat:2 }}</td>
+                            <td>
+                                {% if price.is_active %}
+                                    <span class="badge bg-success">Activo</span>
+                                {% else %}
+                                    <form method="post" action="{% url 'ingredients:price_set_active' price.pk %}" class="d-inline">
+                                        {% csrf_token %}
+                                        <button type="submit" class="badge bg-secondary border-0" style="cursor: pointer;">
+                                            Activar
+                                        </button>
+                                    </form>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <a href="{% url 'ingredients:price_edit' price.pk %}" class="btn btn-xs btn-warning">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="5" class="text-center text-muted">No hay precios registrados</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

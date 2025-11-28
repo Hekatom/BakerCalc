@@ -1,0 +1,181 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if recipe_ingredient %}Editar{% else %}Agregar{% endif %} Ingrediente - BakeBalance{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h1>
+            <i class="bi bi-box-seam"></i>
+            {% if recipe_ingredient %}Editar Ingrediente{% else %}Agregar Ingrediente{% endif %}
+        </h1>
+        <p class="text-muted">Receta: {{ recipe.name }}</p>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    <div class="mb-3">
+                        <label for="ingredient" class="form-label">Ingrediente *</label>
+                        <select class="form-select" id="ingredient" name="ingredient" required>
+                            <option value="">Selecciona un ingrediente</option>
+                            {% for ingredient in ingredients %}
+                                <option value="{{ ingredient.pk }}" 
+                                        data-unit-type="{{ ingredient.default_unit.unit_type.name }}"
+                                        data-unit-type-id="{{ ingredient.default_unit.unit_type.pk }}"
+                                        data-default-unit-id="{{ ingredient.default_unit.pk }}"
+                                        {% if recipe_ingredient.ingredient.pk == ingredient.pk %}selected{% endif %}>
+                                    {{ ingredient.name }} ({{ ingredient.default_unit.unit_type.name }})
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="quantity" class="form-label">Cantidad *</label>
+                                <input type="number" step="0.001" class="form-control" id="quantity" 
+                                       name="quantity" value="{{ recipe_ingredient.quantity|default:'' }}" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="unit" class="form-label">Unidad *</label>
+                                <select class="form-select" id="unit" name="unit" required>
+                                    <option value="">Primero selecciona un ingrediente</option>
+                                </select>
+                                <small class="text-muted" id="unitHint">Las unidades disponibles dependen del ingrediente.</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="notes" class="form-label">Notas</label>
+                        <input type="text" class="form-control" id="notes" name="notes" 
+                               value="{{ recipe_ingredient.notes|default:'' }}" 
+                               placeholder="Ejemplo: Bien batido, temperatura ambiente, etc.">
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a href="{% url 'recipes:recipe_detail' recipe.pk %}" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left"></i> Cancelar
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> Guardar
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card bg-light">
+            <div class="card-body">
+                <h5 class="card-title"><i class="bi bi-info-circle"></i> Información</h5>
+                <p class="small">
+                    Las unidades disponibles dependen del tipo de ingrediente:
+                </p>
+                <ul class="small">
+                    <li><strong>Peso:</strong> Puedes usar g, kg, lb, oz, etc.</li>
+                    <li><strong>Volumen:</strong> Puedes usar ml, L, taza, cda, etc.</li>
+                    <li><strong>Unidad:</strong> Solo la unidad específica del ingrediente (ej: si es "pieza", solo "pieza")</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Datos de unidades organizadas por tipo
+const unitsByType = {
+    {% for unit_type in unit_types %}
+    {{ unit_type.pk }}: [
+        {% for unit in unit_type.units.all %}
+        {
+            id: {{ unit.pk }}, 
+            name: "{{ unit.name }}", 
+            abbr: "{{ unit.abbreviation }}"
+        }{% if not forloop.last %},{% endif %}
+        {% endfor %}
+    ]{% if not forloop.last %},{% endif %}
+    {% endfor %}
+};
+
+// Función para actualizar las unidades disponibles según el ingrediente
+function updateAvailableUnits() {
+    const ingredientSelect = document.getElementById('ingredient');
+    const unitSelect = document.getElementById('unit');
+    const unitHint = document.getElementById('unitHint');
+    
+    const selectedOption = ingredientSelect.options[ingredientSelect.selectedIndex];
+    const unitTypeName = selectedOption.dataset.unitType;
+    const unitTypeId = selectedOption.dataset.unitTypeId;
+    const defaultUnitId = selectedOption.dataset.defaultUnitId;
+    
+    // Limpiar opciones actuales
+    unitSelect.innerHTML = '<option value="">Selecciona una unidad</option>';
+    
+    if (!ingredientSelect.value || !unitTypeId) {
+        unitHint.textContent = 'Primero selecciona un ingrediente.';
+        unitHint.className = 'text-muted';
+        return;
+    }
+    
+    // Obtener unidades del tipo correspondiente
+    const availableUnits = unitsByType[unitTypeId] || [];
+    
+    if (availableUnits.length === 0) {
+        unitHint.textContent = 'Este ingrediente no tiene unidades configuradas.';
+        unitHint.className = 'text-danger';
+        return;
+    }
+    
+    // Para tipo "Unidad", solo mostrar la unidad específica del ingrediente
+    if (unitTypeName === 'Unidad') {
+        const specificUnit = availableUnits.find(u => u.id == defaultUnitId);
+        if (specificUnit) {
+            const option = document.createElement('option');
+            option.value = specificUnit.id;
+            option.textContent = `${specificUnit.name} (${specificUnit.abbr})`;
+            option.selected = true; // Seleccionarla por defecto
+            unitSelect.appendChild(option);
+            
+            unitHint.textContent = `Este ingrediente solo acepta: ${specificUnit.name}`;
+            unitHint.className = 'text-info';
+        }
+    } else {
+        // Para Peso y Volumen, mostrar todas las unidades del tipo
+        availableUnits.forEach(unit => {
+            const option = document.createElement('option');
+            option.value = unit.id;
+            option.textContent = `${unit.name} (${unit.abbr})`;
+            
+            {% if recipe_ingredient %}
+            // Si estamos editando, seleccionar la unidad actual
+            if (unit.id === {{ recipe_ingredient.unit.pk }}) {
+                option.selected = true;
+            }
+            {% endif %}
+            
+            unitSelect.appendChild(option);
+        });
+        
+        unitHint.textContent = `Este ingrediente acepta unidades de tipo: ${unitTypeName}`;
+        unitHint.className = 'text-success';
+    }
+}
+
+// Event listener para cuando cambie el ingrediente
+document.getElementById('ingredient').addEventListener('change', updateAvailableUnits);
+
+// Inicializar al cargar la página
+document.addEventListener('DOMContentLoaded', updateAvailableUnits);
+</script>
+{% endblock %}

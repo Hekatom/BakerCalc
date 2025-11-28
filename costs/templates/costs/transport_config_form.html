@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if config %}Editar{% else %}Nueva{% endif %} Configuración - BakeBalance{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h1>
+            <i class="bi bi-truck"></i>
+            {% if config %}Editar Configuración{% else %}Nueva Configuración de Transporte{% endif %}
+        </h1>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    <div class="mb-3">
+                        <label for="vehicle_name" class="form-label">Nombre del Vehículo *</label>
+                        <input type="text" class="form-control" id="vehicle_name" name="vehicle_name" 
+                               value="{{ config.vehicle_name|default:'' }}" required>
+                        <small class="text-muted">Ej: Camioneta Blanca, Moto de Entregas, etc.</small>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="fuel_efficiency" class="form-label">Eficiencia de Combustible *</label>
+                            <input type="number" step="0.01" class="form-control" id="fuel_efficiency" 
+                                   name="fuel_efficiency" value="{{ config.fuel_efficiency|default:'' }}" required>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="efficiency_unit" class="form-label">Unidad de Eficiencia *</label>
+                            <select class="form-select" id="efficiency_unit" name="efficiency_unit" required>
+                                <option value="">Selecciona una unidad...</option>
+                                {% for unit in efficiency_units %}
+                                    <option value="{{ unit.id }}" 
+                                            {% if config and config.efficiency_unit.id == unit.id %}selected{% endif %}
+                                            {% if not config and unit.code == 'km_per_l' %}selected{% endif %}>
+                                        {{ unit.name }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                            <small class="text-muted">Selecciona la unidad de medida de eficiencia</small>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="fuel_price_per_liter" class="form-label">Precio del Combustible por Litro (MXN) *</label>
+                        <div class="input-group">
+                            <span class="input-group-text">$</span>
+                            <input type="number" step="0.01" class="form-control" id="fuel_price_per_liter" 
+                                   name="fuel_price_per_liter" value="{{ config.fuel_price_per_liter|default:'' }}" required>
+                        </div>
+                        <small class="text-muted">Precio por litro en pesos mexicanos</small>
+                    </div>
+
+                    <div class="mb-3 form-check">
+                        <input type="checkbox" class="form-check-input" id="is_active" name="is_active"
+                               {% if config.is_active or not config %}checked{% endif %}>
+                        <label class="form-check-label" for="is_active">
+                            Configuración activa
+                        </label>
+                        <small class="form-text d-block text-muted">
+                            Solo las configuraciones activas aparecerán disponibles al registrar costos de transporte
+                        </small>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a href="{% url 'costs:transport_config_list' %}" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left"></i> Cancelar
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> Guardar
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card bg-light">
+            <div class="card-body">
+                <h5 class="card-title"><i class="bi bi-info-circle"></i> Ayuda</h5>
+                <p class="card-text small">
+                    <strong>Unidades de Eficiencia:</strong>
+                </p>
+                <ul class="small">
+                    <li><strong>km/L:</strong> Kilómetros por litro (común en México)</li>
+                    <li><strong>L/100km:</strong> Litros por cada 100 kilómetros (común en Europa)</li>
+                    <li><strong>MPG US:</strong> Millas por galón estadounidense</li>
+                    <li><strong>MPG UK:</strong> Millas por galón británico</li>
+                </ul>
+                <hr>
+                <p class="card-text small mb-0">
+                    <strong>Ejemplo:</strong> Si tu vehículo rinde 12 km/L y la gasolina cuesta $24.50/L, 
+                    un viaje de 50 km costaría aproximadamente $102.08
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

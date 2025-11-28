@@ -1,0 +1,155 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ recipe.name }} - BakeBalance{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-6">
+        <h1><i class="bi bi-journal-text"></i> {{ recipe.name }}</h1>
+        <p class="text-muted">
+            <i class="bi bi-cup"></i> {{ recipe.servings }} porciones
+            {% if recipe.preparation_time %}
+                | <i class="bi bi-clock"></i> {{ recipe.preparation_time }} min
+            {% endif %}
+        </p>
+    </div>
+    <div class="col-md-6 text-end">
+        <a href="{% url 'recipes:recipe_edit' recipe.pk %}" class="btn btn-warning">
+            <i class="bi bi-pencil"></i> Editar
+        </a>
+        <form method="post" action="{% url 'recipes:recipe_delete' recipe.pk %}" class="d-inline">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger" onclick="return confirm('¿Eliminar esta receta?')">
+                <i class="bi bi-trash"></i> Eliminar
+            </button>
+        </form>
+    </div>
+</div>
+
+{% if recipe.description %}
+<div class="row mb-3">
+    <div class="col-12">
+        <div class="alert alert-info">
+            {{ recipe.description }}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h3 class="card-title"><i class="bi bi-list-ul"></i> Ingredientes</h3>
+                <a href="{% url 'recipes:recipe_ingredient_add' recipe.pk %}" class="btn btn-sm btn-primary">
+                    <i class="bi bi-plus"></i> Agregar Ingrediente
+                </a>
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Ingrediente</th>
+                            <th>Cantidad</th>
+                            <th>Costo</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for ri in recipe_ingredients %}
+                        <tr>
+                            <td><strong>{{ ri.ingredient.name }}</strong></td>
+                            <td>{{ ri.quantity }} {{ ri.unit.abbreviation }}</td>
+                            <td>${{ ri.cost_calculated|floatformat:2 }}</td>
+                            <td>
+                                <a href="{% url 'recipes:recipe_ingredient_edit' ri.pk %}" class="btn btn-xs btn-warning">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <form method="post" action="{% url 'recipes:recipe_ingredient_delete' ri.pk %}" class="d-inline">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-xs btn-danger" onclick="return confirm('¿Eliminar?')">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="4" class="text-center text-muted">No hay ingredientes agregados</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card mb-3">
+            <div class="card-header">
+                <h3 class="card-title"><i class="bi bi-calculator"></i> Costos</h3>
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Costo Total:</span>
+                    <strong class="text-primary">${{ total_cost|floatformat:2 }}</strong>
+                </div>
+                <div class="d-flex justify-content-between">
+                    <span>Costo por Porción:</span>
+                    <strong class="text-success">${{ cost_per_serving|floatformat:2 }}</strong>
+                </div>
+                <hr>
+                <a href="{% url 'recipes:production_log_create' recipe.pk %}" class="btn btn-success btn-sm w-100">
+                    <i class="bi bi-clipboard-check"></i> Registrar Producción
+                </a>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title"><i class="bi bi-clock-history"></i> Últimas Producciones</h3>
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-sm mb-0">
+                    <tbody>
+                        {% for log in production_logs %}
+                        <tr>
+                            <td>
+                                <small>{{ log.production_date|date:"d/m/Y" }}</small><br>
+                                <strong>{{ log.quantity_produced }}</strong> unidades
+                            </td>
+
+                            <td class="text-end">
+                                <small>${{ log.cost_per_unit|floatformat:2 }}/u</small><br>
+                                <strong>${{ log.total_cost|floatformat:2 }}</strong>
+                            </td>
+
+                            <!-- NUEVA COLUMNA DE ACCIONES -->
+                            <td class="text-end">
+                                <a href="{% url 'recipes:production_log_detail' log.pk %}" class="btn btn-xs btn-primary">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a href="{% url 'recipes:production_log_edit' log.pk %}" class="btn btn-xs btn-warning">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+
+                                <form method="post" action="{% url 'recipes:production_log_delete' log.pk %}" class="d-inline">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-xs btn-danger" onclick="return confirm('¿Eliminar producción?')">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="3" class="text-center text-muted">Sin producciones</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

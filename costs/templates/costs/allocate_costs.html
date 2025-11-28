@@ -1,0 +1,88 @@
+<!-- ============================================ -->
+<!-- costs/templates/costs/allocate_costs.html -->
+<!-- ============================================ -->
+{% extends 'base.html' %}
+
+{% block title %}Distribuir Costos Fijos - BakeBalance{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h1><i class="bi bi-pie-chart"></i> Distribuir Costos Fijos</h1>
+        <p class="text-muted">Distribuye los costos fijos del mes entre las recetas producidas</p>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">Distribuir Costos</h3>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    <div class="mb-3">
+                        <label for="month" class="form-label">Selecciona el Mes *</label>
+                        <input type="month" class="form-control" id="month" name="month" 
+                               value="{{ first_day }}" required>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-calculator"></i> Calcular y Distribuir
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="alert alert-info">
+            <h5><i class="bi bi-info-circle"></i> ¿Cómo funciona?</h5>
+            <p class="mb-0">El sistema:</p>
+            <ol class="mb-0">
+                <li>Suma todos los costos fijos del mes</li>
+                <li>Cuenta las producciones de cada receta</li>
+                <li>Distribuye proporcionalmente según producción</li>
+            </ol>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">Últimas Distribuciones</h3>
+            </div>
+            <div class="card-body">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Mes</th>
+                            <th>Receta</th>
+                            <th>Veces Producida</th>
+                            <th>Costo Asignado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for allocation in allocations %}
+                        <tr>
+                            <td>{{ allocation.month|date:"F Y" }}</td>
+                            <td>{{ allocation.recipe.name }}</td>
+                            <td>{{ allocation.total_recipes_made }}</td>
+                            <td>${{ allocation.allocated_fixed_cost|floatformat:2 }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="4" class="text-center text-muted">No hay distribuciones registradas</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

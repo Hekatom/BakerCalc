@@ -1,0 +1,327 @@
+{% extends 'base.html' %}
+
+{% block title %}Reportes - BakeBalance{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-6">
+        <h1><i class="bi bi-graph-up"></i> Reportes</h1>
+        <p class="text-muted">Análisis detallado de costos y producciones</p>
+    </div>
+    <div class="col-md-6">
+        <!-- Filtros avanzados -->
+        <div class="card">
+            <div class="card-body">
+                <form method="get" id="filterForm">
+                    <div class="row g-2">
+                        <div class="col-md-4">
+                            <label class="form-label small">Tipo de Filtro</label>
+                            <select class="form-select form-select-sm" id="filterType" onchange="toggleFilters()">
+                                <option value="month" {% if filter_type == 'month' %}selected{% endif %}>Por Mes</option>
+                                <option value="range" {% if filter_type == 'range' %}selected{% endif %}>Rango de Fechas</option>
+                            </select>
+                        </div>
+                        
+                        <!-- Filtro por mes -->
+                        <div class="col-md-3" id="monthFilter" style="display: {% if filter_type == 'month' %}block{% else %}none{% endif %};">
+                            <label class="form-label small">Mes</label>
+                            <input type="month" name="month" class="form-control form-control-sm" value="{{ selected_month }}">
+                        </div>
+                        
+                        <!-- Filtro por rango -->
+                        <div class="col-md-3" id="dateFromFilter" style="display: {% if filter_type == 'range' %}block{% else %}none{% endif %};">
+                            <label class="form-label small">Desde</label>
+                            <input type="date" name="date_from" class="form-control form-control-sm" value="{{ date_from }}">
+                        </div>
+                        <div class="col-md-3" id="dateToFilter" style="display: {% if filter_type == 'range' %}block{% else %}none{% endif %};">
+                            <label class="form-label small">Hasta</label>
+                            <input type="date" name="date_to" class="form-control form-control-sm" value="{{ date_to }}">
+                        </div>
+                        
+                        <div class="col-md-3">
+                            <label class="form-label small">Receta (Opcional)</label>
+                            <select name="recipe" class="form-select form-select-sm">
+                                <option value="">Todas</option>
+                                {% for recipe in all_recipes %}
+                                <option value="{{ recipe.id }}" {% if selected_recipe == recipe.id|stringformat:"s" %}selected{% endif %}>
+                                    {{ recipe.name|truncatewords:3 }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <div class="col-md-2 d-flex align-items-end">
+                            <button type="submit" class="btn btn-primary btn-sm w-100">
+                                <i class="bi bi-search"></i> Filtrar
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Resumen del período -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h3 class="card-title mb-0">
+                    <i class="bi bi-calendar-check"></i> Resumen del Período: {{ display_period }}
+                </h3>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-2">
+                        <div class="text-center p-3 border rounded">
+                            <h6 class="text-muted mb-2">Ingredientes</h6>
+                            <h4 class="text-primary mb-0">${{ totals.total_ingredient|floatformat:2 }}</h4>
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <div class="text-center p-3 border rounded">
+                            <h6 class="text-muted mb-2">Transporte</h6>
+                            <h4 class="text-info mb-0">${{ totals.total_transport|floatformat:2 }}</h4>
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <div class="text-center p-3 border rounded">
+                            <h6 class="text-muted mb-2">Costos Fijos</h6>
+                            <h4 class="text-warning mb-0">${{ totals.total_fixed|floatformat:2 }}</h4>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center p-3 border rounded bg-dark text-white">
+                            <h6 class="mb-2">Total</h6>
+                            <h3 class="mb-0">${{ totals.total_cost|floatformat:2 }}</h3>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center p-3 border rounded">
+                            <h6 class="text-muted mb-2">Unidades Producidas</h6>
+                            <h4 class="text-success mb-0">{{ totals.total_units }}</h4>
+                            <small class="text-muted">
+                                ${{ totals.total_cost|floatformat:2|default:"0.00" }}
+                                {% if totals.total_units > 0 %}
+                                    / {{ totals.total_units }} = 
+                                    ${% widthratio totals.total_cost totals.total_units 1 %}/u
+                                {% endif %}
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Análisis por Receta -->
+{% if recipe_analysis %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title"><i class="bi bi-pie-chart"></i> Análisis por Receta</h3>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Receta</th>
+                                <th class="text-center">Producciones</th>
+                                <th class="text-center">Unidades</th>
+                                <th class="text-end">Costo Total</th>
+                                <th class="text-end">Costo Prom./Unidad</th>
+                                <th class="text-center">% del Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for analysis in recipe_analysis %}
+                            <tr>
+                                <td><strong>{{ analysis.recipe__name }}</strong></td>
+                                <td class="text-center">{{ analysis.productions_count }}</td>
+                                <td class="text-center">{{ analysis.total_units }}</td>
+                                <td class="text-end">${{ analysis.total_cost|floatformat:2 }}</td>
+                                <td class="text-end">${{ analysis.avg_cost_per_unit|floatformat:2 }}</td>
+                                <td class="text-center">
+                                    {% widthratio analysis.total_cost totals.total_cost 100 %}%
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Breakdown de Ingredientes -->
+{% if ingredient_breakdown %}
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title"><i class="bi bi-box-seam"></i> Top 10 Ingredientes Más Costosos</h3>
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-sm mb-0">
+                    <thead>
+                        <tr>
+                            <th>Ingrediente</th>
+                            <th>Categoría</th>
+                            <th class="text-center">Usos</th>
+                            <th class="text-end">Costo Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for ing in ingredient_breakdown %}
+                        <tr>
+                            <td>{{ ing.ingredient__name }}</td>
+                            <td><span class="badge bg-secondary">{{ ing.ingredient__category }}</span></td>
+                            <td class="text-center">{{ ing.times_used }}</td>
+                            <td class="text-end"><strong>${{ ing.total_cost|floatformat:2 }}</strong></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title"><i class="bi bi-receipt"></i> Costos Fijos Registrados</h3>
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-sm mb-0">
+                    <thead>
+                        <tr>
+                            <th>Tipo</th>
+                            <th class="text-end">Monto</th>
+                            <th>Fecha de Pago</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for cost in fixed_costs %}
+                        <tr>
+                            <td>{{ cost.fixed_cost_type.name }}</td>
+                            <td class="text-end">${{ cost.amount|floatformat:2 }}</td>
+                            <td>{{ cost.payment_date|date:"d/m/Y" }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="3" class="text-center text-muted py-3">No hay costos fijos registrados</td>
+                        </tr>
+                        {% endfor %}
+                        {% if fixed_costs %}
+                        <tr class="table-dark">
+                            <td><strong>Total Costos Fijos</strong></td>
+                            <td colspan="2" class="text-end"><strong>${{ total_fixed_costs_registered|floatformat:2 }}</strong></td>
+                        </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Detalle de Producciones -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title"><i class="bi bi-clipboard-data"></i> Detalle de Producciones</h3>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover table-sm">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Receta</th>
+                                <th class="text-center">Cantidad</th>
+                                <th class="text-end">Ingredientes</th>
+                                <th class="text-end">Transporte</th>
+                                <th class="text-end">Fijos</th>
+                                <th class="text-end">Total</th>
+                                <th class="text-end">Costo/Unidad</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for prod in productions %}
+                            <tr>
+                                <td>{{ prod.production_date|date:"d/m/Y" }}</td>
+                                <td>{{ prod.recipe.name }}</td>
+                                <td class="text-center">{{ prod.quantity_produced }}</td>
+                                <td class="text-end">${{ prod.total_ingredient_cost|floatformat:2 }}</td>
+                                <td class="text-end">${{ prod.transport_cost_calculated|floatformat:2 }}</td>
+                                <td class="text-end">${{ prod.allocated_fixed_cost|floatformat:2 }}</td>
+                                <td class="text-end"><strong>${{ prod.total_cost|floatformat:2 }}</strong></td>
+                                <td class="text-end">${{ prod.cost_per_unit|floatformat:2 }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="8" class="text-center text-muted py-4">
+                                    <i class="bi bi-inbox" style="font-size: 2rem;"></i>
+                                    <p class="mb-0 mt-2">No hay producciones registradas para este período</p>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Botón de exportar (futuro) -->
+<div class="row mt-3">
+    <div class="col-12 text-end">
+        <button class="btn btn-outline-success" onclick="alert('Funcionalidad de exportación próximamente')">
+            <i class="bi bi-file-earmark-excel"></i> Exportar a Excel
+        </button>
+        <button class="btn btn-outline-danger" onclick="window.print()">
+            <i class="bi bi-printer"></i> Imprimir Reporte
+        </button>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function toggleFilters() {
+    const filterType = document.getElementById('filterType').value;
+    const monthFilter = document.getElementById('monthFilter');
+    const dateFromFilter = document.getElementById('dateFromFilter');
+    const dateToFilter = document.getElementById('dateToFilter');
+    
+    if (filterType === 'month') {
+        monthFilter.style.display = 'block';
+        dateFromFilter.style.display = 'none';
+        dateToFilter.style.display = 'none';
+        // Limpiar campos de rango
+        document.querySelector('input[name="date_from"]').value = '';
+        document.querySelector('input[name="date_to"]').value = '';
+    } else {
+        monthFilter.style.display = 'none';
+        dateFromFilter.style.display = 'block';
+        dateToFilter.style.display = 'block';
+        // Limpiar campo de mes
+        document.querySelector('input[name="month"]').value = '';
+    }
+}
+
+// Inicializar al cargar
+document.addEventListener('DOMContentLoaded', function() {
+    toggleFilters();
+});
+</script>
+{% endblock %}

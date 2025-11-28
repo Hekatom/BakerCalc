@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if unit %}Editar{% else %}Nueva{% endif %} Unidad - BakeBalance{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h1>
+            <i class="bi bi-rulers"></i>
+            {% if unit %}Editar Unidad{% else %}Nueva Unidad{% endif %}
+        </h1>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Nombre *</label>
+                        <input type="text" class="form-control" id="name" name="name" 
+                               value="{{ unit.name|default:'' }}" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="abbreviation" class="form-label">Abreviatura *</label>
+                        <input type="text" class="form-control" id="abbreviation" name="abbreviation" 
+                               value="{{ unit.abbreviation|default:'' }}" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="unit_type" class="form-label">Tipo de Unidad *</label>
+                        <select class="form-select" id="unit_type" name="unit_type" required>
+                            <option value="">Selecciona un tipo</option>
+                            {% for unit_type in unit_types %}
+                                <option value="{{ unit_type.pk }}" 
+                                        {% if unit.unit_type.pk == unit_type.pk %}selected{% endif %}>
+                                    {{ unit_type.name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="conversion_to_base" class="form-label">Factor de Conversión a Unidad Base *</label>
+                        <input type="number" step="0.000001" class="form-control" id="conversion_to_base" 
+                               name="conversion_to_base" value="{{ unit.conversion_to_base|default:'1' }}" required>
+                        <small class="text-muted">Ejemplo: si 1kg = 1000g, el factor es 1000</small>
+                    </div>
+
+                    <div class="mb-3 form-check">
+                        <input type="checkbox" class="form-check-input" id="is_base" name="is_base"
+                               {% if unit.is_base %}checked{% endif %}>
+                        <label class="form-check-label" for="is_base">
+                            Es unidad base de su tipo
+                        </label>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a href="{% url 'ingredients:unit_list' %}" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left"></i> Cancelar
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> Guardar
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

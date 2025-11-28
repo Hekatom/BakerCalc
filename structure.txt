@@ -1,0 +1,168 @@
+bakebalance/
+    db.sqlite3
+    generate_structure.py
+        [func]  extract_definitions
+        [func]  save_directory_structure
+    manage.py
+        [func]  main
+    structure.txt
+    bakebalance/
+        asgi.py
+        settings.py
+        urls.py
+        wsgi.py
+    core/
+        admin.py
+        apps.py
+            [class] CoreConfig
+        mixins.py
+            [func]  user_required
+            [func]  get_user_queryset
+            [func]  create_with_user
+        models.py
+        tests.py
+        urls.py
+        views.py
+            [func]  dashboard
+            [func]  reports
+            [func]  cost_simulator
+        management/
+            commands/
+                init_data.py
+                    [class] Command
+                recalculate_all_productions.py
+                    [class] Command
+        templates/
+            core/
+                cost_simulator.html
+                dashboard.html
+                reports.html
+    costs/
+        admin.py
+            [class] TransportConfigAdmin
+            [class] TransportCostAdmin
+            [class] FixedCostTypeAdmin
+            [class] FixedCostAdmin
+            [class] RecipeFixedCostAllocationAdmin
+            [class] VariableCostItemAdmin
+            [class] ProductionVariableCostAdmin
+        apps.py
+            [class] CostsConfig
+        models.py
+            [class] EfficiencyUnit
+            [class] TransportConfig
+            [class] TransportCost
+            [class] FixedCostType
+            [class] FixedCost
+            [class] RecipeFixedCostAllocation
+            [class] VariableCostItem
+            [class] ProductionVariableCost
+            [func]  recalculate_production_log_on_transport_change
+            [func]  recalculate_production_log_on_variable_cost_change
+            [func]  recalculate_productions_on_fixed_cost_change
+            [func]  recalculate_other_productions_on_production_change
+        tests.py
+        urls.py
+        views.py
+            [func]  transport_config_list
+            [func]  transport_config_create
+            [func]  transport_config_edit
+            [func]  transport_config_delete
+            [func]  transport_cost_create
+            [func]  fixed_cost_type_list
+            [func]  fixed_cost_type_create
+            [func]  fixed_cost_type_edit
+            [func]  fixed_cost_type_delete
+            [func]  fixed_cost_list
+            [func]  fixed_cost_create
+            [func]  fixed_cost_edit
+            [func]  fixed_cost_delete
+            [func]  variable_cost_item_list
+            [func]  variable_cost_item_create
+            [func]  variable_cost_item_edit
+            [func]  variable_cost_item_delete
+        templates/
+            costs/
+                allocate_costs.html
+                fixed_cost_form.html
+                fixed_cost_list.html
+                fixed_cost_type_form.html
+                fixed_cost_type_list.html
+                transport_config_form.html
+                transport_config_list.html
+                transport_cost_form.html
+                variable_cost_item_form.html
+                variable_cost_item_list.html
+    ingredients/
+        admin.py
+        apps.py
+            [class] IngredientsConfig
+        models.py
+            [class] UnitType
+            [class] Unit
+            [class] Ingredient
+            [class] IngredientPrice
+        tests.py
+        urls.py
+        views.py
+            [func]  ingredient_list
+            [func]  ingredient_create
+            [func]  ingredient_edit
+            [func]  ingredient_detail
+            [func]  ingredient_delete
+            [func]  unit_list
+            [func]  unit_create
+            [func]  unit_edit
+            [func]  unit_delete
+            [func]  price_list
+            [func]  price_create
+            [func]  price_edit
+            [func]  price_delete
+            [func]  price_set_active
+        management/
+        templates/
+            ingredients/
+                ingredient_detail.html
+                ingredient_form.html
+                ingredient_list.html
+                price_form.html
+                price_list.html
+                unit_form.html
+                unit_list.html
+    recipes/
+        admin.py
+        apps.py
+            [class] RecipesConfig
+        models.py
+            [class] Recipe
+            [class] RecipeIngredient
+            [class] RecipeProductionLog
+        tests.py
+        urls.py
+        views.py
+            [func]  recipe_list
+            [func]  recipe_create
+            [func]  recipe_edit
+            [func]  recipe_detail
+            [func]  recipe_delete
+            [func]  recipe_ingredient_add
+            [func]  recipe_ingredient_edit
+            [func]  recipe_ingredient_delete
+            [func]  production_log_create
+            [func]  production_log_detail
+            [func]  production_log_edit
+            [func]  production_log_delete
+            [func]  production_log_add_transport
+            [func]  production_log_delete_transport
+            [func]  production_log_add_variable_cost
+            [func]  production_log_delete_variable_cost
+        templates/
+            recipes/
+                production_log_detail.html
+                production_log_form.html
+                recipe_detail.html
+                recipe_form.html
+                recipe_ingredient_form.html
+                recipe_list.html
+    templates/
+        base.html

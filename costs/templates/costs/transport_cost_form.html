@@ -1,0 +1,87 @@
+<!-- ============================================ -->
+<!-- costs/templates/costs/transport_cost_form.html -->
+<!-- ============================================ -->
+{% extends 'base.html' %}
+
+{% block title %}Registrar Costo de Transporte - BakeBalance{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h1><i class="bi bi-fuel-pump"></i> Registrar Costo de Transporte</h1>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    <div class="mb-3">
+                        <label for="recipe" class="form-label">Receta *</label>
+                        <select class="form-select" id="recipe" name="recipe" required>
+                            <option value="">Selecciona una receta</option>
+                            {% for recipe in recipes %}
+                                <option value="{{ recipe.pk }}">{{ recipe.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="transport_config" class="form-label">Configuración de Transporte *</label>
+                        <select class="form-select" id="transport_config" name="transport_config" required>
+                            <option value="">Selecciona una configuración</option>
+                            {% for config in configs %}
+                                <option value="{{ config.pk }}">
+                                    {{ config.vehicle_name }} ({{ config.fuel_efficiency }} km/L)
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="distance_km" class="form-label">Distancia Recorrida (km) *</label>
+                        <input type="number" step="0.01" class="form-control" id="distance_km" 
+                               name="distance_km" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="trip_date" class="form-label">Fecha del Viaje *</label>
+                        <input type="date" class="form-control" id="trip_date" name="trip_date" 
+                               value="{{ today }}" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="notes" class="form-label">Notas</label>
+                        <textarea class="form-control" id="notes" name="notes" rows="2"></textarea>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a href="{% url 'costs:transport_config_list' %}" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left"></i> Cancelar
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> Guardar
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title">Cálculo</h5>
+            </div>
+            <div class="card-body">
+                <p><small class="text-muted">El costo se calcula automáticamente:</small></p>
+                <p><strong>Fórmula:</strong></p>
+                <p><small>Costo = (Distancia / Eficiencia) × Precio Combustible</small></p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

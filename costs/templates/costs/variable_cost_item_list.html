@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+
+{% block title %}Items de Costos Variables - BakeBalance{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center">
+            <h1>
+                <i class="bi bi-bag"></i>
+                Items de Costos Variables
+            </h1>
+            <a href="{% url 'costs:variable_cost_item_create' %}" class="btn btn-primary">
+                <i class="bi bi-plus-circle"></i> Nuevo Item
+            </a>
+        </div>
+        <p class="text-muted">Gestiona items como empaques, listones, moños, etiquetas, etc.</p>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                {% if items %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Nombre</th>
+                                    <th>Descripción</th>
+                                    <th>Precio Unitario</th>
+                                    <th>Estado</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in items %}
+                                <tr>
+                                    <td><strong>{{ item.name }}</strong></td>
+                                    <td>{{ item.description|truncatewords:10 }}</td>
+                                    <td>${{ item.unit_price }}/{{ item.unit_name }}</td>
+                                    <td>
+                                        {% if item.is_active %}
+                                            <span class="badge bg-success">Activo</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">Inactivo</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <a href="{% url 'costs:variable_cost_item_edit' item.pk %}" 
+                                           class="btn btn-sm btn-outline-primary">
+                                            <i class="bi bi-pencil"></i> Editar
+                                        </a>
+                                        <form method="post" 
+                                              action="{% url 'costs:variable_cost_item_delete' item.pk %}"
+                                              style="display:inline;"
+                                              onsubmit="return confirm('¿Eliminar este item?');">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                <i class="bi bi-trash"></i> Eliminar
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i>
+                        No hay items de costos variables registrados. 
+                        <a href="{% url 'costs:variable_cost_item_create' %}">Crea uno ahora</a>.
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
